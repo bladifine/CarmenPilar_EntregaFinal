@@ -44,6 +44,8 @@
             max-width: 1400px;
             margin: 0 auto;
             padding: 0 25px;
+            flex-wrap: wrap;
+            gap: 10px;
         }
 
         header {
@@ -86,7 +88,7 @@
             box-sizing: border-box;
             display: flex;
             flex-direction: column;
-            gap: 20px;
+            gap: 18px;
             height: fit-content;
         }
 
@@ -114,6 +116,8 @@
             font-size: 0.85rem;
             transition: all 0.2s ease;
             text-align: center;
+            width: 100%;
+            box-sizing: border-box;
         }
         .btn-sidebar-opt:hover {
             background: var(--azul-electrico);
@@ -135,7 +139,25 @@
         }
         .btn-out:hover { transform: translateY(2px); box-shadow: 0 2px 0 #991b1b; }
 
-        .main-content { flex: 1; display: flex; flex-direction: column; gap: 25px; }
+        .main-content { flex: 1; display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+
+        .tabs-bar { display: flex; gap: 12px; flex-wrap: wrap; }
+        .tab-btn {
+            background: var(--bg-card);
+            border: 1px solid var(--borde-cristal);
+            color: var(--texto-principal);
+            padding: 12px 20px;
+            border-radius: 14px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+        }
+        .tab-btn.active, .tab-btn:hover {
+            background: var(--azul-electrico);
+            color: var(--texto-oscuro);
+            border-color: var(--azul-electrico);
+        }
 
         .table-responsive {
             background: var(--bg-card);
@@ -149,28 +171,71 @@
         .glass-table th { 
             background: rgba(5, 12, 24, 0.8); 
             color: var(--azul-electrico); 
-            padding: 18px 15px; 
+            padding: 16px 14px; 
             font-weight: 700;
             border-bottom: 2px solid var(--borde-cristal);
+            white-space: nowrap;
         }
-        .glass-table td { padding: 18px 15px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); font-size: 0.95rem; }
+        .glass-table td { padding: 16px 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); font-size: 0.92rem; }
         
-        .acciones-container { display: flex; gap: 8px; }
+        .badge-estado {
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            font-weight: 800;
+            display: inline-block;
+        }
+        .badge-listo { background: rgba(37, 211, 102, 0.2); color: #25d366; border: 1px solid #25d366; }
+        .badge-pendiente { background: rgba(255, 145, 0, 0.2); color: #ff9100; border: 1px solid #ff9100; }
+
+        .acciones-container { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 
         .btn-tbl {
-            border: none; padding: 10px 14px; border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 0.8rem; transition: all 0.15s;
+            border: none; padding: 8px 11px; border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 0.8rem; transition: all 0.15s;
+        }
+        .btn-ver {
+            background: rgba(255, 255, 255, 0.14); color: white;
         }
         .btn-pdf {
             background: linear-gradient(135deg, #00d2ff, #00a8cc); color: #0a192f;
             box-shadow: 0 3px 0 #007799;
         }
-        .btn-pdf:hover { transform: translateY(1px); box-shadow: 0 2px 0 #007799; }
-        
+        .btn-estado {
+            background: linear-gradient(135deg, #25d366, #16a34a); color: #052e16;
+            box-shadow: 0 3px 0 #14532d;
+        }
         .btn-del {
             background: linear-gradient(135deg, #ef4444, #dc2626); color: white;
             box-shadow: 0 3px 0 #991b1b;
         }
-        .btn-del:hover { transform: translateY(1px); box-shadow: 0 2px 0 #991b1b; }
+
+        /* Modal de detalles */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.75);
+            z-index: 3000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .modal-box {
+            background: #0f1d38;
+            border: 1px solid var(--azul-electrico);
+            border-radius: 20px;
+            padding: 25px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+        }
+        .modal-box h3 { margin-top: 0; color: var(--azul-electrico); }
+        .modal-box p { margin: 10px 0; line-height: 1.5; }
+
+        @media (max-width: 900px) {
+            .admin-layout { flex-direction: column; }
+            .sidebar { width: 100%; }
+        }
     </style>
 </head>
 <body>
@@ -188,7 +253,7 @@
 
     <div class="top-bar">
         <div class="top-bar-content">
-            <span>💻 CONSOLA DE ADMINISTRACIÓN DE MATRÍCULA</span>
+            <span>💻 CONSOLA DE ADMINISTRACIÓN</span>
             <span>📍 CPF CARMEN PILAR FERNÁNDEZ</span>
             <span>📅 PERÍODO ACADÉMICO: 2026</span>
         </div>
@@ -206,9 +271,14 @@
     <main class="admin-layout">
         <section class="sidebar">
             <h2>CONTROLES GENERALES</h2>
+
+            <div class="status-card">
+                <small>SESIÓN ACTIVA</small>
+                <p style="font-size:0.95rem; color:var(--azul-electrico);">👑 MODO DIRECTORA (ACCESO TOTAL)</p>
+            </div>
             
             <div class="status-card">
-                <small>ESTUDIANTES REGISTRADOS</small>
+                <small>TOTAL REGISTRADOS</small>
                 <p id="count" style="font-size: 1.8rem; color: var(--azul-electrico);">0</p>
             </div>
 
@@ -224,37 +294,62 @@
                 <p style="font-size:0.9rem; color:var(--texto-secundario);">La Victoria - Venezuela</p>
             </div>
 
-            <button onclick="exportarExcel()" class="btn-sidebar-opt">📊 DESCARGAR MATRÍCULA COMPLETA</button>
+            <button onclick="exportarExcel()" class="btn-sidebar-opt">📊 DESCARGAR MATRÍCULA (EXCEL)</button>
             
             <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.08); margin: 5px 0;">
             
-            <button onclick="cerrar()" class="btn-out">✖ CERRAR SESIÓN DEL SISTEMA</button>
+            <button onclick="cerrar()" class="btn-out">✖ CERRAR SESIÓN</button>
         </section>
 
         <section class="main-content">
-            <div class="table-responsive">
+            <div class="tabs-bar">
+                <button id="tab-estudiantes" class="tab-btn active" onclick="cambiarVista('estudiantes')">📋 Lista de Estudiantes</button>
+                <button id="tab-cursos" class="tab-btn" onclick="cambiarVista('cursos')">📊 Resumen de Cursos</button>
+            </div>
+
+            <div id="vista-estudiantes" class="table-responsive">
                 <table class="glass-table">
                     <thead>
                         <tr>
-                            <th>ESTUDIANTE / POSTULANTE</th>
+                            <th>ESTUDIANTE</th>
                             <th>CÉDULA</th>
-                            <th>CURSOS ASIGNADOS</th>
-                            <th>FECHA / HORA</th> 
-                            <th>ACCIONES DE CONTROL</th>
+                            <th>CURSOS</th>
+                            <th>ESTADO</th>
+                            <th>ACCIONES</th>
                         </tr>
                     </thead>
                     <tbody id="cuerpo"></tbody>
                 </table>
             </div>
+
+            <div id="vista-cursos" class="table-responsive" style="display:none;">
+                <table class="glass-table">
+                    <thead>
+                        <tr>
+                            <th>CURSO</th>
+                            <th>POSTULADOS</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cuerpo-cursos"></tbody>
+                </table>
+            </div>
         </section>
     </main>
+
+    <!-- MODAL DE DETALLES -->
+    <div id="modalDetalles" class="modal" onclick="if(event.target===this) cerrarModal()">
+        <div class="modal-box">
+            <h3>👁️ Detalles del Postulante</h3>
+            <div id="contenidoModal"></div>
+            <button onclick="cerrarModal()" class="btn-sidebar-opt" style="margin-top:18px;">CERRAR</button>
+        </div>
+    </div>
 
     <!-- SDK DE PERSISTENCIA DE FIREBASE NATIVO -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
 
     <script>
-        // Configuración oficial de tu base de datos
         const firebaseConfig = {
             apiKey: "AIzaSyDKnVg7dwb60-oXHs2nJ9w83XFkhN128tw",
             authDomain: "boteducarmen2026.firebaseapp.com",
@@ -268,6 +363,8 @@
         firebase.initializeApp(firebaseConfig);
         const db = firebase.database();
 
+        let registrosCache = [];
+
         function escaparHTML(texto) {
             return String(texto ?? "")
                 .replace(/&/g, "&amp;")
@@ -277,12 +374,70 @@
                 .replace(/'/g, "&#39;");
         }
 
+        function cambiarVista(vista) {
+            const esEstudiantes = vista === 'estudiantes';
+            document.getElementById('vista-estudiantes').style.display = esEstudiantes ? 'block' : 'none';
+            document.getElementById('vista-cursos').style.display = esEstudiantes ? 'none' : 'block';
+            document.getElementById('tab-estudiantes').classList.toggle('active', esEstudiantes);
+            document.getElementById('tab-cursos').classList.toggle('active', !esEstudiantes);
+            if (!esEstudiantes) {
+                renderResumenCursos(registrosCache);
+            }
+        }
+
+        function renderResumenCursos(lista) {
+            const conteo = {};
+            lista.forEach((item) => {
+                const rawCursos = String(item.cursos || "").split(",");
+                rawCursos.forEach((c) => {
+                    const nombreCurso = c.trim();
+                    if (nombreCurso) {
+                        conteo[nombreCurso] = (conteo[nombreCurso] || 0) + 1;
+                    }
+                });
+            });
+
+            const entradas = Object.entries(conteo).sort((a, b) => b[1] - a[1]);
+            const tbody = document.getElementById('cuerpo-cursos');
+            if (entradas.length === 0) {
+                tbody.innerHTML = "<tr><td colspan='2'>No hay cursos registrados todavía.</td></tr>";
+                return;
+            }
+            tbody.innerHTML = entradas.map(([curso, total]) =>
+                `<tr><td><b>${escaparHTML(curso)}</b></td><td style="color:var(--azul-electrico); font-weight:800;">${total}</td></tr>`
+            ).join("");
+        }
+
+        function verDetalles(id) {
+            const est = registrosCache.find((r) => String(r.id) === String(id));
+            if (!est) return;
+            const estadoActual = (est.estado || "PENDIENTE").toUpperCase();
+            document.getElementById('contenidoModal').innerHTML = `
+                <p><b>ID:</b> ${escaparHTML(est.id)}</p>
+                <p><b>Estudiante:</b> ${escaparHTML(est.nombre)}</p>
+                <p><b>Cédula:</b> ${escaparHTML(est.cedula)}</p>
+                <p><b>WhatsApp:</b> ${escaparHTML(est.telefono || "No registrado")}</p>
+                <p><b>Cursos:</b> ${escaparHTML(est.cursos)}</p>
+                <p><b>Estado:</b> ${escaparHTML(estadoActual)}</p>
+                <p><b>Fecha / Hora:</b> ${escaparHTML(est.fecha || "No especificada")}</p>
+            `;
+            document.getElementById('modalDetalles').style.display = 'flex';
+        }
+
+        function cerrarModal() {
+            document.getElementById('modalDetalles').style.display = 'none';
+        }
+
+        function alternarEstado(id, estadoActual) {
+            const nuevoEstado = String(estadoActual || "PENDIENTE").toUpperCase() === "LISTO" ? "PENDIENTE" : "LISTO";
+            db.ref('inscritos/' + id).update({ estado: nuevoEstado });
+        }
+
         function cerrar() {
             sessionStorage.removeItem('admin_logueado');
             window.location.href = "index.html";
         }
 
-        // 🔥 Escucha permanente de datos en la nube (Sincronización en tiempo real)
         function render() {
             db.ref('inscritos').on('value', function(snapshot) {
                 var bd = [];
@@ -292,38 +447,43 @@
                     bd.push(val);
                 });
 
+                registrosCache = bd;
                 document.getElementById('count').innerText = bd.length;
                 
                 var htmlContent = "";
                 bd.forEach(function(i) {
-                    var fechaInscripcion = i.fecha ? escaparHTML(i.fecha) : "No especificada";
-                    var idSeguro = escaparHTML(i.id);
+                    const estadoUpper = String(i.estado || "PENDIENTE").toUpperCase();
+                    const esListo = estadoUpper === "LISTO";
+                    const claseBadge = esListo ? "badge-listo" : "badge-pendiente";
+                    const iconoAccionEstado = esListo ? "⏳" : "✅";
+                    const idSeguro = escaparHTML(i.id);
 
                     htmlContent += "<tr>" +
                         "<td><b>" + escaparHTML(i.nombre) + "</b></td>" +
                         "<td>" + escaparHTML(i.cedula) + "</td>" +
                         "<td style='color:var(--azul-electrico)'><b>" + escaparHTML(i.cursos) + "</b></td>" +
-                        "<td style='color:var(--texto-secundario); font-size:0.85rem;'>" + fechaInscripcion + "</td>" +
+                        "<td><span class='badge-estado " + claseBadge + "'>" + escaparHTML(estadoUpper) + "</span></td>" +
                         "<td>" +
                             "<div class='acciones-container'>" +
-                                "<button onclick=\"imprimirComprobante('" + idSeguro + "')\" class='btn-tbl btn-pdf'>🖨️ PDF</button> " +
-                                "<button onclick=\"borrar('" + idSeguro + "')\" class='btn-tbl btn-del'>🗑️ BORRAR</button>" +
+                                "<button onclick=\"verDetalles('" + idSeguro + "')\" class='btn-tbl btn-ver' title='Ver detalles'>👁️</button>" +
+                                "<button onclick=\"imprimirComprobante('" + idSeguro + "')\" class='btn-tbl btn-pdf'>🖨️ PDF</button>" +
+                                "<button onclick=\"alternarEstado('" + idSeguro + "', '" + escaparHTML(estadoUpper) + "')\" class='btn-tbl btn-estado' title='Cambiar estado'>" + iconoAccionEstado + "</button>" +
+                                "<button onclick=\"borrar('" + idSeguro + "')\" class='btn-tbl btn-del' title='Borrar'>🗑️</button>" +
                             "</div>" +
                         "</td>" +
                     "</tr>";
                 });
                 document.getElementById('cuerpo').innerHTML = htmlContent;
+                renderResumenCursos(bd);
             });
         }
 
-        // Borrado reactivo remoto
         function borrar(id) {
             if (confirm("¿Seguro que deseas eliminar permanentemente este registro de la base de datos en la nube?")) {
                 db.ref('inscritos/' + id).remove();
             }
         }
 
-        // Descarga de matriz CSV construida en caliente desde Firebase
         function exportarExcel() {
             db.ref('inscritos').once('value').then(function(snapshot) {
                 var bd = [];
@@ -336,10 +496,11 @@
                     return; 
                 }
                 
-                var csvContent = "data:text/csv;charset=utf-8,\uFEFFID,Nombre,Cedula,WhatsApp,Cursos,Fecha\n";
+                var csvContent = "data:text/csv;charset=utf-8,\uFEFFID,Nombre,Cedula,WhatsApp,Cursos,Estado,Fecha\n";
                 bd.forEach(function(i) {
                     var f = i.fecha ? i.fecha : "N/A";
                     var t = i.telefono ? i.telefono : "N/A";
+                    var e = i.estado ? i.estado : "PENDIENTE";
                     const limpiar = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
                     csvContent += [
                         limpiar(i.id),
@@ -347,6 +508,7 @@
                         limpiar(i.cedula),
                         limpiar(t),
                         limpiar(i.cursos),
+                        limpiar(e),
                         limpiar(f)
                     ].join(",") + "\n";
                 });
@@ -361,7 +523,6 @@
             });
         }
 
-        // Generación asíncrona de ventanas de impresión PDF seguras
         function imprimirComprobante(id) {
             const ventanaImpresion = window.open('', '_blank');
             if (!ventanaImpresion) {
@@ -380,6 +541,7 @@
 
                 var fechaComp = estudiante.fecha ? escaparHTML(estudiante.fecha) : "No especificada";
                 var cursosComp = estudiante.cursos ? escaparHTML(estudiante.cursos) : "No especificados";
+                var estadoComp = estudiante.estado ? escaparHTML(String(estudiante.estado).toUpperCase()) : "PENDIENTE";
                 
                 var htmlPrint = `
                     <!DOCTYPE html>
@@ -408,6 +570,7 @@
                             <div class="info-row"><b>Estudiante:</b> ${escaparHTML(estudiante.nombre)}</div>
                             <div class="info-row"><b>Cédula:</b> ${escaparHTML(estudiante.cedula)}</div>
                             <div class="info-row"><b>Cursos:</b> ${cursosComp}</div>
+                            <div class="info-row"><b>Estado:</b> ${estadoComp}</div>
                             <div class="info-row"><b>Fecha Registro:</b> ${fechaComp}</div>
                             <button class="btn-print" onclick="window.print()">Imprimir / Guardar PDF</button>
                         </div>
@@ -430,7 +593,6 @@
             });
         }
 
-        // Arranque de ciclo de renderizado continuo
         render();
     </script>
 </body>
