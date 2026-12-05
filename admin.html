@@ -209,7 +209,6 @@
             box-shadow: 0 3px 0 #991b1b;
         }
 
-        /* Modal de detalles */
         .modal {
             display: none;
             position: fixed;
@@ -294,17 +293,17 @@
                 <p style="font-size:0.9rem; color:var(--texto-secundario);">La Victoria - Venezuela</p>
             </div>
 
-            <button onclick="exportarExcel()" class="btn-sidebar-opt">📊 DESCARGAR MATRÍCULA (EXCEL)</button>
+            <button type="button" onclick="exportarExcel()" class="btn-sidebar-opt">📊 DESCARGAR MATRÍCULA (EXCEL)</button>
             
             <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.08); margin: 5px 0;">
             
-            <button onclick="cerrar()" class="btn-out">✖ CERRAR SESIÓN</button>
+            <button type="button" onclick="cerrar()" class="btn-out">✖ CERRAR SESIÓN</button>
         </section>
 
         <section class="main-content">
             <div class="tabs-bar">
-                <button id="tab-estudiantes" class="tab-btn active" onclick="cambiarVista('estudiantes')">📋 Lista de Estudiantes</button>
-                <button id="tab-cursos" class="tab-btn" onclick="cambiarVista('cursos')">📊 Resumen de Cursos</button>
+                <button type="button" id="tab-estudiantes" class="tab-btn active" onclick="cambiarVista('estudiantes')">📋 Lista de Estudiantes</button>
+                <button type="button" id="tab-cursos" class="tab-btn" onclick="cambiarVista('cursos')">📊 Resumen de Cursos</button>
             </div>
 
             <div id="vista-estudiantes" class="table-responsive">
@@ -336,16 +335,14 @@
         </section>
     </main>
 
-    <!-- MODAL DE DETALLES -->
     <div id="modalDetalles" class="modal" onclick="if(event.target===this) cerrarModal()">
         <div class="modal-box">
             <h3>👁️ Detalles del Postulante</h3>
             <div id="contenidoModal"></div>
-            <button onclick="cerrarModal()" class="btn-sidebar-opt" style="margin-top:18px;">CERRAR</button>
+            <button type="button" onclick="cerrarModal()" class="btn-sidebar-opt" style="margin-top:18px;">CERRAR</button>
         </div>
     </div>
 
-    <!-- SDK DE PERSISTENCIA DE FIREBASE NATIVO -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
 
@@ -360,7 +357,9 @@
             appId: "1:345344555322:web:df90364298617b9314b803"
         };
 
-        firebase.initializeApp(firebaseConfig);
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
         const db = firebase.database();
 
         let registrosCache = [];
@@ -408,18 +407,17 @@
             ).join("");
         }
 
-        function verDetalles(id) {
-            const est = registrosCache.find((r) => String(r.id) === String(id));
-            if (!est) return;
-            const estadoActual = (est.estado || "PENDIENTE").toUpperCase();
+        function verDetalles(registro) {
+            if (!registro) return;
+            const estadoActual = (registro.estado || "PENDIENTE").toUpperCase();
             document.getElementById('contenidoModal').innerHTML = `
-                <p><b>ID:</b> ${escaparHTML(est.id)}</p>
-                <p><b>Estudiante:</b> ${escaparHTML(est.nombre)}</p>
-                <p><b>Cédula:</b> ${escaparHTML(est.cedula)}</p>
-                <p><b>WhatsApp:</b> ${escaparHTML(est.telefono || "No registrado")}</p>
-                <p><b>Cursos:</b> ${escaparHTML(est.cursos)}</p>
+                <p><b>ID:</b> ${escaparHTML(registro.id)}</p>
+                <p><b>Estudiante:</b> ${escaparHTML(registro.nombre)}</p>
+                <p><b>Cédula:</b> ${escaparHTML(registro.cedula)}</p>
+                <p><b>WhatsApp:</b> ${escaparHTML(registro.telefono || "No registrado")}</p>
+                <p><b>Cursos:</b> ${escaparHTML(registro.cursos)}</p>
                 <p><b>Estado:</b> ${escaparHTML(estadoActual)}</p>
-                <p><b>Fecha / Hora:</b> ${escaparHTML(est.fecha || "No especificada")}</p>
+                <p><b>Fecha / Hora:</b> ${escaparHTML(registro.fecha || "No especificada")}</p>
             `;
             document.getElementById('modalDetalles').style.display = 'flex';
         }
@@ -428,9 +426,21 @@
             document.getElementById('modalDetalles').style.display = 'none';
         }
 
-        function alternarEstado(id, estadoActual) {
+        function alternarEstado(claveFirebase, estadoActual) {
+            if (!claveFirebase) return;
             const nuevoEstado = String(estadoActual || "PENDIENTE").toUpperCase() === "LISTO" ? "PENDIENTE" : "LISTO";
-            db.ref('inscritos/' + id).update({ estado: nuevoEstado });
+            db.ref('inscritos/' + claveFirebase).update({ estado: nuevoEstado }).catch(function(err) {
+                alert("No se pudo actualizar el estado en Firebase: " + err.message);
+            });
+        }
+
+        function borrar(claveFirebase) {
+            if (!claveFirebase) return;
+            if (confirm("¿Seguro que deseas eliminar permanentemente este registro de la base de datos en la nube?")) {
+                db.ref('inscritos/' + claveFirebase).remove().catch(function(err) {
+                    alert("No se pudo eliminar el registro en Firebase: " + err.message);
+                });
+            }
         }
 
         function cerrar() {
@@ -443,20 +453,23 @@
                 var bd = [];
                 snapshot.forEach(function(childSnapshot) {
                     const val = childSnapshot.val() || {};
-                    if (!val.id) val.id = childSnapshot.key;
-                    bd.push(val);
+                    const claveReal = childSnapshot.key;
+                    bd.push({
+                        ...val,
+                        _key: claveReal,
+                        id: val.id || claveReal
+                    });
                 });
 
                 registrosCache = bd;
                 document.getElementById('count').innerText = bd.length;
                 
                 var htmlContent = "";
-                bd.forEach(function(i) {
+                bd.forEach(function(i, idx) {
                     const estadoUpper = String(i.estado || "PENDIENTE").toUpperCase();
                     const esListo = estadoUpper === "LISTO";
                     const claseBadge = esListo ? "badge-listo" : "badge-pendiente";
                     const iconoAccionEstado = esListo ? "⏳" : "✅";
-                    const idSeguro = escaparHTML(i.id);
 
                     htmlContent += "<tr>" +
                         "<td><b>" + escaparHTML(i.nombre) + "</b></td>" +
@@ -465,10 +478,10 @@
                         "<td><span class='badge-estado " + claseBadge + "'>" + escaparHTML(estadoUpper) + "</span></td>" +
                         "<td>" +
                             "<div class='acciones-container'>" +
-                                "<button onclick=\"verDetalles('" + idSeguro + "')\" class='btn-tbl btn-ver' title='Ver detalles'>👁️</button>" +
-                                "<button onclick=\"imprimirComprobante('" + idSeguro + "')\" class='btn-tbl btn-pdf'>🖨️ PDF</button>" +
-                                "<button onclick=\"alternarEstado('" + idSeguro + "', '" + escaparHTML(estadoUpper) + "')\" class='btn-tbl btn-estado' title='Cambiar estado'>" + iconoAccionEstado + "</button>" +
-                                "<button onclick=\"borrar('" + idSeguro + "')\" class='btn-tbl btn-del' title='Borrar'>🗑️</button>" +
+                                "<button type='button' data-accion='ver' data-idx='" + idx + "' class='btn-tbl btn-ver' title='Ver detalles'>👁️</button>" +
+                                "<button type='button' data-accion='pdf' data-idx='" + idx + "' class='btn-tbl btn-pdf'>🖨️ PDF</button>" +
+                                "<button type='button' data-accion='estado' data-idx='" + idx + "' class='btn-tbl btn-estado' title='Cambiar estado'>" + iconoAccionEstado + "</button>" +
+                                "<button type='button' data-accion='borrar' data-idx='" + idx + "' class='btn-tbl btn-del' title='Borrar'>🗑️</button>" +
                             "</div>" +
                         "</td>" +
                     "</tr>";
@@ -478,11 +491,32 @@
             });
         }
 
-        function borrar(id) {
-            if (confirm("¿Seguro que deseas eliminar permanentemente este registro de la base de datos en la nube?")) {
-                db.ref('inscritos/' + id).remove();
-            }
-        }
+        document.addEventListener("DOMContentLoaded", function() {
+            const tbody = document.getElementById("cuerpo");
+            if (!tbody) return;
+
+            tbody.addEventListener("click", function(e) {
+                const btn = e.target.closest("button[data-accion]");
+                if (!btn) return;
+
+                const idx = Number(btn.getAttribute("data-idx"));
+                const registro = registrosCache[idx];
+                if (!registro) return;
+
+                const accion = btn.getAttribute("data-accion");
+                const claveFirebase = registro._key || registro.id;
+
+                if (accion === "ver") {
+                    verDetalles(registro);
+                } else if (accion === "pdf") {
+                    imprimirComprobante(claveFirebase);
+                } else if (accion === "estado") {
+                    alternarEstado(claveFirebase, registro.estado);
+                } else if (accion === "borrar") {
+                    borrar(claveFirebase);
+                }
+            });
+        });
 
         function exportarExcel() {
             db.ref('inscritos').once('value').then(function(snapshot) {
@@ -523,7 +557,7 @@
             });
         }
 
-        function imprimirComprobante(id) {
+        function imprimirComprobante(claveFirebase) {
             const ventanaImpresion = window.open('', '_blank');
             if (!ventanaImpresion) {
                 alert("⚠️ El navegador bloqueó la ventana emergente. Permite pop-ups para imprimir el comprobante.");
@@ -532,7 +566,7 @@
 
             ventanaImpresion.document.write("<p style='font-family: Arial, sans-serif; padding: 20px;'>Generando comprobante...</p>");
 
-            db.ref('inscritos/' + id).once('value').then(function(snapshot) {
+            db.ref('inscritos/' + claveFirebase).once('value').then(function(snapshot) {
                 var estudiante = snapshot.val();
                 if (!estudiante) {
                     ventanaImpresion.document.body.innerHTML = "<p style='font-family: Arial, sans-serif; padding: 20px;'>No se encontraron datos del registro.</p>";
@@ -548,7 +582,7 @@
                     <html lang="es">
                     <head>
                         <meta charset="UTF-8">
-                        <title>Comprobante_${escaparHTML(estudiante.cedula || id)}</title>
+                        <title>Comprobante_${escaparHTML(estudiante.cedula || claveFirebase)}</title>
                         <style>
                             body { font-family: Arial, sans-serif; padding: 40px; color: #0a192f; }
                             .ticket-box { border: 2px dashed #00d2ff; padding: 30px; border-radius: 15px; max-width: 600px; margin: 0 auto; }
@@ -566,7 +600,7 @@
                                 <p>CPF Carmen Pilar Fernández</p>
                                 <h3>COMPROBANTE DE PREINSCRIPCIÓN DIGITAL</h3>
                             </div>
-                            <div class="info-row"><b>ID Ticket:</b> ${escaparHTML(estudiante.id || id)}</div>
+                            <div class="info-row"><b>ID Ticket:</b> ${escaparHTML(estudiante.id || claveFirebase)}</div>
                             <div class="info-row"><b>Estudiante:</b> ${escaparHTML(estudiante.nombre)}</div>
                             <div class="info-row"><b>Cédula:</b> ${escaparHTML(estudiante.cedula)}</div>
                             <div class="info-row"><b>Cursos:</b> ${cursosComp}</div>
