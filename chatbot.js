@@ -11,10 +11,21 @@ const firebaseConfig = {
     appId: "1:345344555322:web:df90364298617b9314b803"
 };
 
-if (!firebase.apps.length) {
-    firebase.initializeApp(firebaseConfig);
+if (typeof firebase !== "undefined") {
+    if (!firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+    }
 }
-const db = firebase.database();
+const db = typeof firebase !== "undefined" ? firebase.database() : null;
+
+function escaparHTMLChat(texto) {
+    return String(texto ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
 
 // ==========================================================
 // INTERFAZ Y MANEJO DEL CHATBOT
@@ -22,19 +33,29 @@ const db = firebase.database();
 function toggleChat() {
     const chatWindow = document.getElementById('chat-window');
     if (!chatWindow) return;
-    
-    if (chatWindow.style.display === 'none' || chatWindow.style.display === '') {
-        chatWindow.style.display = 'flex';
-    } else {
-        chatWindow.style.display = 'none';
+
+    const estaOculto = chatWindow.style.display === 'none' || chatWindow.style.display === '';
+    chatWindow.style.display = estaOculto ? 'flex' : 'none';
+
+    if (estaOculto) {
+        const chatMessages = document.getElementById('chat-messages');
+        if (chatMessages && chatMessages.children.length === 0) {
+            agregarBurbujaChat(
+                "¡Hola! Soy el <strong>Asistente Virtual de BotEduCarmen</strong>. Pregúntame sobre nuestros cursos, requisitos, cómo inscribirte o escribe tu cédula para consultar tu estatus.",
+                'bot'
+            );
+        }
+        const inputField = document.getElementById('user-input');
+        if (inputField) inputField.focus();
     }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
     const inputField = document.getElementById('user-input');
     if (inputField) {
-        inputField.addEventListener('keypress', function (e) {
+        inputField.addEventListener('keydown', function (e) {
             if (e.key === 'Enter') {
+                e.preventDefault();
                 enviarMensajeChat();
             }
         });
@@ -48,7 +69,7 @@ async function enviarMensajeChat() {
     const mensajeTexto = inputField.value.trim();
     if (mensajeTexto === '') return;
 
-    agregarBurbujaChat(mensajeTexto, 'usuario');
+    agregarBurbujaChat(escaparHTMLChat(mensajeTexto), 'usuario');
     inputField.value = '';
 
     const idCargando = "bot-cargando-" + Date.now();
@@ -64,13 +85,13 @@ async function enviarMensajeChat() {
     }
 }
 
-function agregarBurbujaChat(texto, emisor, id = null) {
+function agregarBurbujaChat(htmlSeguro, emisor, id = null) {
     const chatMessages = document.getElementById('chat-messages');
     if (!chatMessages) return;
 
     const burbuja = document.createElement('div');
     if (id) burbuja.id = id;
-    
+
     if (emisor === 'usuario') {
         burbuja.style.background = '#0a192f';
         burbuja.style.color = 'white';
@@ -91,7 +112,7 @@ function agregarBurbujaChat(texto, emisor, id = null) {
         burbuja.style.marginBottom = '8px';
     }
 
-    burbuja.innerHTML = texto;
+    burbuja.innerHTML = htmlSeguro;
     chatMessages.appendChild(burbuja);
     chatMessages.scrollTop = chatMessages.scrollHeight;
 }
@@ -103,12 +124,10 @@ async function procesarRespuestaBot(mensajeOriginal) {
     const mensaje = mensajeOriginal.toLowerCase();
     const numerosEncontrados = mensajeOriginal.match(/\d{5,10}/);
 
-    // 1. Nombre e Identidad del Bot
     if (mensaje.includes('como te llamas') || mensaje.includes('cómo te llamas') || mensaje.includes('quien eres') || mensaje.includes('quién eres') || mensaje.includes('tu nombre')) {
         return "¡Hola! Soy el <strong>Asistente Virtual de BotEduCarmen</strong>. Estoy diseñado para orientarte sobre toda nuestra oferta educativa, el proceso de inscripción y consultar el estatus de tu registro.";
     }
 
-    // 2. Proceso de Inscripción desde cualquier parte de la página
     if (mensaje.includes('como me inscribo') || mensaje.includes('cómo me inscribo') || mensaje.includes('como inscribirme') || mensaje.includes('pasos para inscribirme') || mensaje.includes('proceso de inscripcion') || mensaje.includes('proceso de inscripción')) {
         return "📝 <strong>¿Cómo inscribirte desde cualquier sección de la página?</strong><br><br>" +
                "1. En el menú superior, haz clic en la pestaña <strong>CURSOS</strong>.<br>" +
@@ -117,7 +136,6 @@ async function procesarRespuestaBot(mensajeOriginal) {
                "4. Por último, dirígete a <strong>CONTACTO</strong>, llena el formulario con tus datos y presiona enviar para completar tu registro.";
     }
 
-    // 3. Consulta de Cursos Específicos
     if (mensaje.includes('electricidad') || mensaje.includes('electrica')) {
         return "⚡ <strong>Curso de Electricidad Básica y Residencial:</strong><br>" +
                "• <strong>Duración:</strong> 6 semanas (40 horas).<br>" +
@@ -158,7 +176,6 @@ async function procesarRespuestaBot(mensajeOriginal) {
                "• <strong>Modalidad:</strong> Presencial en taller.";
     }
 
-    // 4. Catálogo Completo o Pregunta General sobre Cursos / Oferta Académica
     if (mensaje.includes('que cursos') || mensaje.includes('qué cursos') || mensaje.includes('catalogo') || mensaje.includes('catálogo') || mensaje.includes('oferta') || mensaje.includes('lista de cursos') || mensaje.includes('cursos disponibles') || mensaje.includes('cursos')) {
         return "📚 <strong>Catálogo de Cursos Disponibles en BotEduCarmen:</strong><br><br>" +
                "• ⚡ <strong>Electricidad Básica</strong> (Duración: 6 semanas)<br>" +
@@ -169,22 +186,18 @@ async function procesarRespuestaBot(mensajeOriginal) {
                "Todos los cursos son <strong>totalmente gratuitos</strong>. Puedes seleccionar cualquiera navegando a la pestaña <strong>CURSOS</strong> del menú principal.";
     }
 
-    // 5. Duración General
     if (mensaje.includes('dura') || mensaje.includes('duracion') || mensaje.includes('duración') || mensaje.includes('cuanto tiempo') || mensaje.includes('cuánto tiempo')) {
         return "Todos los cursos de capacitación en la institución tienen una duración estándar de <strong>6 semanas</strong> (40 horas académicas teórico-prácticas).";
     }
 
-    // 6. Consulta de Estatus en Firebase por Cédula
     if (mensaje.includes('estatus') || mensaje.includes('cedula') || mensaje.includes('cédula') || mensaje.includes('inscripcion') || mensaje.includes('inscripción') || numerosEncontrados) {
         if (numerosEncontrados) {
-            const cedulaBuscar = numerosEncontrados[0];
-            return await consultarEstatusEnFirebase(cedulaBuscar);
+            return await consultarEstatusEnFirebase(numerosEncontrados[0]);
         } else {
             return "Por favor, escribe tu <strong>número de cédula</strong> (ejemplo: 12345678) para buscar tu estatus de inscripción en la base de datos.";
         }
     }
 
-    // 7. Requisitos de Ingreso
     if (mensaje.includes('requisito') || mensaje.includes('necesito')) {
         return "📋 <strong>Requisitos de Inscripción:</strong><br>" +
                "• Cédula de Identidad (V o E).<br>" +
@@ -193,30 +206,33 @@ async function procesarRespuestaBot(mensajeOriginal) {
                "• ¡No se requiere pago alguno, la educación es gratuita!";
     }
 
-    // 8. Consulta IA Genérica Secundaria
     return await consultarIAGenerica(mensajeOriginal);
 }
 
 // ==========================================================
-// CONSULTA RECURSIVA EN FIREBASE (ESTATUS)
+// CONSULTA EN FIREBASE (ESTATUS)
 // ==========================================================
 async function consultarEstatusEnFirebase(cedulaBuscar) {
     try {
-        const cedulaLimpia = cedulaBuscar.toString().replace(/\D/g, '');
+        if (!db) return "La base de datos no está disponible en este momento.";
+
+        const cedulaLimpia = String(cedulaBuscar ?? "").replace(/\D/g, '');
         if (!cedulaLimpia) return "Ingresa un número de cédula válido.";
 
-        const snapshot = await db.ref().once('value');
-        const datosRaiz = snapshot.val();
-        if (!datosRaiz) return "No hay datos registrados en el sistema actualmente.";
+        const snapshot = await db.ref('inscritos').once('value');
+        const datosInscritos = snapshot.val();
+        if (!datosInscritos) {
+            return `No se encontraron registros activos para la cédula <strong>V-${escaparHTMLChat(cedulaLimpia)}</strong>.`;
+        }
 
         let encontrado = null;
 
         function buscarEnObjeto(obj) {
             if (!obj || typeof obj !== 'object' || encontrado) return;
             const posibleCedula = obj.cedula || obj.ci || obj.documento || obj.cedula_identidad || obj.identificacion;
-            
+
             if (posibleCedula) {
-                const cedulaObjLimpia = posibleCedula.toString().replace(/\D/g, '');
+                const cedulaObjLimpia = String(posibleCedula).replace(/\D/g, '');
                 if (cedulaObjLimpia === cedulaLimpia) {
                     encontrado = obj;
                     return;
@@ -230,22 +246,22 @@ async function consultarEstatusEnFirebase(cedulaBuscar) {
             }
         }
 
-        buscarEnObjeto(datosRaiz);
+        buscarEnObjeto(datosInscritos);
 
         if (encontrado) {
             const nombre = encontrado.nombre || encontrado.nombreCompleto || encontrado.estudiante || "Estudiante";
             const apellido = encontrado.apellido || "";
             const nombreCompleto = `${nombre} ${apellido}`.trim();
-            const estatus = encontrado.estatus || encontrado.estado || "Registrado / En revisión";
+            const estatus = encontrado.estatus || encontrado.estado || "PENDIENTE";
             const cursos = encontrado.cursos || encontrado.curso || encontrado.cursoSeleccionado || "Curso Registrado";
 
             return `🔎 <strong>Estatus de Inscripción Encontrado:</strong><br><br>` +
-                   `• <strong>Estudiante:</strong> ${nombreCompleto}<br>` +
-                   `• <strong>Cédula:</strong> V-${cedulaLimpia}<br>` +
-                   `• <strong>Curso(s):</strong> ${cursos}<br>` +
-                   `• <strong>Estatus:</strong> <span style="color:#007bff; font-weight:bold;">${estatus}</span>`;
+                   `• <strong>Estudiante:</strong> ${escaparHTMLChat(nombreCompleto)}<br>` +
+                   `• <strong>Cédula:</strong> V-${escaparHTMLChat(cedulaLimpia)}<br>` +
+                   `• <strong>Curso(s):</strong> ${escaparHTMLChat(cursos)}<br>` +
+                   `• <strong>Estatus:</strong> <span style="color:#007bff; font-weight:bold;">${escaparHTMLChat(estatus)}</span>`;
         } else {
-            return `No se encontraron registros activos para la cédula <strong>V-${cedulaLimpia}</strong>.`;
+            return `No se encontraron registros activos para la cédula <strong>V-${escaparHTMLChat(cedulaLimpia)}</strong>.`;
         }
     } catch (error) {
         console.error("Error al consultar Firebase:", error);
@@ -271,11 +287,12 @@ async function consultarIAGenerica(pregunta) {
         });
 
         if (response.ok) {
-            return await response.text();
+            const textoPlano = await response.text();
+            return escaparHTMLChat(textoPlano).replace(/\n/g, "<br>");
         } else {
             throw new Error("Respuesta no obtenida");
         }
     } catch (err) {
-        return "Puedo orientarte sobre nuestros **cursos**, **duración**, **requisitos**, **proceso de inscripción** o verificar tu **estatus por cédula**.";
+        return "Puedo orientarte sobre nuestros <strong>cursos</strong>, <strong>duración</strong>, <strong>requisitos</strong>, <strong>proceso de inscripción</strong> o verificar tu <strong>estatus por cédula</strong>.";
     }
 }
